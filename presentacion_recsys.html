@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistemas de Recomendación — SI7009 EAFIT (con código)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --rojo: #E50914;
+  --negro: #000000;
+  --fondo: #0c0c0c;
+  --superficie: #161616;
+  --borde: #2a2a2a;
+  --texto: #f0f0f0;
+  --texto-suave: #999;
+  --verde: #22c55e;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--negro);
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--texto);
+  overflow: hidden;
+}
+
+.presentacion { width: 100vw; height: 100vh; position: relative; }
+
+.diapositiva {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 38px 52px 64px;
+  opacity: 0; transform: translateX(50px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none; overflow: hidden;
+}
+.diapositiva.activa  { opacity: 1; transform: translateX(0); pointer-events: all; }
+.diapositiva.saliendo { opacity: 0; transform: translateX(-50px); }
+
+/* ══ BARRA SUPERIOR ══ */
+.barra-top {
+  position: fixed; top: 0; left: 0; right: 0; height: 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+  z-index: 50; pointer-events: none;
+}
+.marca { font-size: 14px; font-weight: 900; letter-spacing: 0.06em; color: var(--rojo); }
+.etiqueta-persona {
+  font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--texto-suave);
+  background: rgba(0,0,0,0.7); border: 1px solid var(--borde);
+  padding: 4px 12px; border-radius: 20px; display: none;
+}
+
+/* ══ NAVEGACIÓN ══ */
+.nav {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(10,10,10,0.92); border: 1px solid var(--borde);
+  padding: 7px 18px; border-radius: 40px; z-index: 50; backdrop-filter: blur(8px);
+}
+.btn-nav {
+  background: none; border: none; color: var(--texto-suave); cursor: pointer;
+  font-size: 17px; width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; transition: color 0.2s, background 0.2s; line-height: 1;
+}
+.btn-nav:hover { color: var(--texto); background: rgba(255,255,255,0.08); }
+.puntos { display: flex; gap: 5px; }
+.punto {
+  width: 5px; height: 5px; border-radius: 50%; background: #444;
+  cursor: pointer; transition: background 0.2s, width 0.25s;
+}
+.punto.activo { background: var(--rojo); width: 18px; border-radius: 3px; }
+.contador { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--texto-suave); min-width: 34px; text-align: right; }
+
+/* ══ ELEMENTOS COMUNES ══ */
+.etiqueta {
+  font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  letter-spacing: 0.25em; text-transform: uppercase; color: var(--rojo);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
+}
+.etiqueta::after { content:''; display:block; height:1px; width:32px; background:var(--rojo); opacity:0.4; }
+
+.titulo-grande {
+  font-size: clamp(1.3rem, 2.2vw, 2rem); font-weight: 800;
+  line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 12px;
+}
+.titulo-grande .acento { color: var(--rojo); }
+
+.subtitulo { font-size: 12.5px; color: var(--texto-suave); line-height: 1.6; font-weight: 400; max-width: 680px; }
+
+.linea-roja { width: 40px; height: 3px; background: var(--rojo); margin-bottom: 20px; }
+
+.caja-clave {
+  margin-top: 12px; padding: 10px 14px;
+  background: rgba(229,9,20,0.07); border-left: 3px solid var(--rojo);
+  font-size: 12px; color: #ddd; line-height: 1.6;
+}
+.caja-clave strong { color: #fff; }
+
+/* ══ PORTADA ══ */
+.portada {
+  align-items: center; text-align: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 60%, rgba(229,9,20,0.08) 0%, transparent 70%);
+}
+.portada .titulo-portada {
+  font-size: clamp(2.2rem, 4.5vw, 4.2rem); font-weight: 900;
+  letter-spacing: -0.05em; line-height: 1.0; margin-bottom: 20px;
+}
+.portada .titulo-portada span { color: var(--rojo); }
+.portada .desc { font-size: 14px; color: var(--texto-suave); font-weight: 300; margin-bottom: 28px; max-width: 580px; }
+.pastillas { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pastilla {
+  background: var(--superficie); border: 1px solid var(--borde);
+  padding: 6px 14px; border-radius: 20px; font-size: 11.5px;
+  color: var(--texto-suave); font-family: 'JetBrains Mono', monospace;
+}
+.pastilla.destacada { background: var(--rojo); border-color: var(--rojo); color: #fff; font-weight: 600; }
+
+/* ══ DOS COLUMNAS ══ */
+.dos-col { display: flex; gap: 36px; align-items: flex-start; width: 100%; }
+.col-izq { flex: 0 0 300px; }
+.col-der { flex: 1; min-width: 0; }
+
+/* ══ CIFRAS ══ */
+.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--borde); }
+.cifra-caja { background: var(--superficie); padding: 14px 14px; }
+.cifra-numero { font-size: 1.9rem; font-weight: 900; color: var(--rojo); letter-spacing: -0.05em; line-height: 1; margin-bottom: 5px; }
+.cifra-texto { font-size: 11px; color: var(--texto-suave); line-height: 1.45; }
+
+/* ══ TABLA TIPOS ══ */
+.tabla-tipos { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.tabla-tipos th {
+  font-family: 'JetBrains Mono', monospace; font-size: 8.5px; letter-spacing: 0.2em;
+  text-transform: uppercase; padding: 7px 10px;
+  background: rgba(255,255,255,0.04); color: var(--texto-suave);
+  text-align: left; border-bottom: 1px solid var(--borde);
+}
+.tabla-tipos td { padding: 10px 10px; border-bottom: 1px solid var(--borde); vertical-align: top; line-height: 1.45; color: #ccc; }
+.tabla-tipos td:first-child { color: #fff; font-weight: 600; font-size: 12.5px; }
+.tabla-tipos tr:last-child td { border-bottom: none; }
+.tabla-tipos tr:hover td { background: rgba(255,255,255,0.02); }
+.etiqueta-tipo {
+  display: inline-block; font-size: 8.5px; font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 7px;
+  border-radius: 3px; margin-left: 6px; vertical-align: middle;
+}
+.et-prod { background: rgba(229,9,20,0.15); color: var(--rojo); border: 1px solid rgba(229,9,20,0.3); }
+.et-ok { color: #4ade80; font-size: 11px; font-weight: 600; }
+.et-mal { color: #f87171; font-size: 11px; font-weight: 600; }
+
+/* ══ FACTORIZACIÓN ══ */
+.mf-paso {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  padding: 9px 13px; background: var(--superficie); border: 1px solid var(--borde);
+}
+.mf-num { font-size: 1.3rem; font-weight: 900; color: var(--rojo); opacity: 0.6; line-height: 1; flex-shrink: 0; width: 24px; text-align: center; }
+.mf-desc { font-size: 12px; color: #ddd; line-height: 1.55; }
+.mf-desc strong { color: #fff; }
+.mf-tabla-mini { display: grid; gap: 2px; background: var(--borde); border: 1px solid var(--borde); font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+.mf-celda { background: var(--superficie); padding: 5px 7px; text-align: center; color: var(--texto-suave); }
+.mf-celda.cabecera { background: rgba(229,9,20,0.1); color: var(--rojo); font-weight: 600; font-size: 9.5px; }
+.mf-celda.dato { color: #fff; font-weight: 500; }
+.mf-celda.vacia { color: #2a2a2a; }
+.mf-ecuacion {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px;
+  padding: 11px 14px; background: rgba(229,9,20,0.06); border: 1px solid rgba(229,9,20,0.2);
+}
+.ec-texto { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #fff; line-height: 1.7; }
+.ec-texto .acento { color: var(--rojo); }
+.ec-explicacion { font-size: 11px; color: var(--texto-suave); line-height: 1.5; }
+
+/* ══ TABLA ALGORITMOS ══ */
+.tabla-algo { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tabla-algo thead th {
+  background: var(--rojo); color: #fff; padding: 9px 12px;
+  text-align: left; font-size: 9.5px; letter-spacing: 0.06em;
+  text-transform: uppercase; font-weight: 600;
+}
+.tabla-algo tbody td { padding: 10px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; color: #ccc; line-height: 1.45; }
+.tabla-algo tbody td:first-child { color: #fff; font-weight: 700; font-size: 12.5px; }
+.tabla-algo tbody tr:last-child td { border-bottom: none; }
+.tabla-algo tbody tr:hover td { background: rgba(255,255,255,0.02); }
+.ganador-badge {
+  display: inline-block; background: rgba(229,9,20,0.15); border: 1px solid rgba(229,9,20,0.3);
+  color: var(--rojo); font-size: 8.5px; font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 7px;
+  border-radius: 3px; margin-left: 5px; vertical-align: middle;
+}
+
+/* ══ MÉTRICAS ══ */
+.metricas-lista { display: flex; flex-direction: column; gap: 8px; }
+.metrica-fila { display: flex; gap: 0; border: 1px solid var(--borde); overflow: hidden; }
+.metrica-nombre {
+  background: var(--superficie); padding: 9px 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--rojo);
+  font-weight: 600; flex: 0 0 105px; display: flex; align-items: center;
+  border-right: 1px solid var(--borde);
+}
+.metrica-def { padding: 9px 14px; font-size: 12px; color: #ccc; line-height: 1.5; flex: 1; display: flex; align-items: center; }
+.metrica-def strong { color: #fff; }
+
+/* ══ EJEMPLO NDCG ══ */
+.ndcg-ejemplo { background: var(--superficie); border: 1px solid var(--borde); padding: 12px 14px; margin-top: 10px; }
+.ndcg-titulo { font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: var(--rojo); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 10px; }
+.ndcg-posiciones { display: flex; gap: 6px; margin-bottom: 10px; }
+.ndcg-pos { flex: 1; border: 1px solid var(--borde); padding: 7px 5px; text-align: center; font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+.ndcg-pos .pos-num { font-size: 8.5px; color: var(--texto-suave); margin-bottom: 3px; }
+.ndcg-pos.relevante { border-color: #4ade80; background: rgba(74,222,128,0.06); color: #4ade80; }
+.ndcg-pos.irrelevante { color: #555; }
+.ndcg-calculo { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--texto-suave); line-height: 1.75; }
+.ndcg-calculo .resultado { color: var(--rojo); font-weight: 700; font-size: 12px; }
+.ndcg-calculo .valor { color: #fff; }
+
+/* ══ CÓDIGO ══ */
+.codigo-bloque {
+  background: #080808; border: 1px solid var(--borde);
+  padding: 11px 14px; margin: 8px 0; overflow-x: auto;
+}
+.codigo-bloque pre {
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+  line-height: 1.7; color: #ccc; white-space: pre;
+}
+.codigo-bloque pre .cm { color: #6a9955; }
+.codigo-bloque pre .ck { color: #818cf8; }
+.codigo-bloque pre .cs { color: #ce9178; }
+.codigo-bloque pre .cn { color: #f59e0b; }
+.codigo-bloque pre .cf { color: #4ade80; }
+.codigo-bloque pre .co { color: var(--rojo); }
+
+/* ══ OUTPUT DE CONSOLA ══ */
+.codigo-output {
+  border-top: 1px solid #1c1c1c;
+  margin: 8px -14px -11px;
+  padding: 8px 14px 10px;
+  background: #030303;
+}
+.output-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7.5px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: #444; display: block; margin-bottom: 6px;
+}
+.codigo-output pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; line-height: 1.65; color: #4ade80;
+  white-space: pre;
+}
+.codigo-output pre .ou-dim  { color: #555; }
+.codigo-output pre .ou-val  { color: #fff; font-weight: 600; }
+.codigo-output pre .ou-warn { color: #f59e0b; }
+.codigo-output pre .ou-rojo { color: var(--rojo); }
+
+.codigo-titulo {
+  font-family: 'JetBrains Mono', monospace; font-size: 8px;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--texto-suave);
+  background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--borde);
+  padding: 5px 14px; margin: -11px -14px 10px;
+}
+
+.pasos-codigo { display: flex; flex-direction: column; gap: 7px; }
+.paso-codigo {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borde);
+}
+.paso-codigo .num {
+  width: 22px; height: 22px; background: var(--rojo); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.paso-codigo .contenido { flex: 1; }
+.paso-codigo .nombre { font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+.paso-codigo .explicacion { font-size: 11px; color: #bbb; line-height: 1.5; }
+.paso-codigo .explicacion strong { color: #fff; }
+.paso-codigo .codigo-mini {
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--rojo);
+  background: rgba(229,9,20,0.07); border: 1px solid rgba(229,9,20,0.2);
+  padding: 2px 8px; margin-top: 4px; display: inline-block;
+}
+
+/* ══ TABLA RESULTADOS ══ */
+.tabla-resultados { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+.tabla-resultados thead th {
+  font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 0.18em;
+  text-transform: uppercase; padding: 8px 11px; background: rgba(255,255,255,0.04);
+  color: var(--texto-suave); text-align: left; border-bottom: 1px solid var(--borde);
+}
+.tabla-resultados tbody td { padding: 10px 11px; border-bottom: 1px solid var(--borde); }
+.tabla-resultados tbody td:first-child { color: var(--texto-suave); font-size: 11px; }
+.tabla-resultados .fila-ganadora td { color: #fff; }
+.tabla-resultados .fila-ganadora td:not(:first-child) { color: #4ade80; font-weight: 700; }
+.barra-mini { display: inline-block; height: 4px; background: var(--rojo); border-radius: 2px; margin-left: 7px; vertical-align: middle; }
+.barra-mini.verde { background: #4ade80; }
+
+/* ══ PROBLEMAS ══ */
+.problemas-lista { display: flex; flex-direction: column; gap: 9px; }
+.problema-card { display: flex; gap: 12px; padding: 12px 14px; background: var(--superficie); border: 1px solid var(--borde); align-items: flex-start; }
+.problema-icono { font-size: 17px; flex-shrink: 0; width: 32px; height: 32px; background: rgba(229,9,20,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.problema-nombre { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.problema-cuerpo { font-size: 11.5px; color: #bbb; line-height: 1.55; }
+.problema-cuerpo strong { color: #fff; }
+.problema-solucion { font-size: 10px; color: var(--rojo); font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+
+/* ══ ÁRBOL ══ */
+.arbol { display: flex; flex-direction: column; gap: 7px; }
+.arbol-fila { display: flex; align-items: center; gap: 10px; }
+.arbol-condicion { flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--borde); padding: 9px 13px; font-size: 12px; color: #ccc; line-height: 1.4; text-align: right; }
+.arbol-flecha { color: var(--rojo); font-size: 18px; flex-shrink: 0; font-weight: 300; }
+.arbol-resultado { flex: 1.2; background: rgba(229,9,20,0.07); border: 1px solid rgba(229,9,20,0.25); padding: 9px 13px; font-size: 12px; color: #fff; font-weight: 600; line-height: 1.4; }
+.arbol-resultado .detalle { display: block; font-size: 10.5px; color: var(--texto-suave); font-weight: 400; margin-top: 2px; }
+
+/* ══ NUESTRO CASO ══ */
+.nuestro-caso { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: rgba(229,9,20,0.06); border-left: 4px solid var(--rojo); margin-top: 14px; }
+.nuestro-caso .icono { font-size: 20px; flex-shrink: 0; }
+.nuestro-caso .texto { font-size: 12px; color: #ddd; line-height: 1.55; }
+.nuestro-caso .texto strong { color: #fff; }
+
+/* ══ AJUSTE PARA PANTALLAS PEQUEÑAS (15" típico: 1366x768) ══ */
+@media (max-height: 820px) {
+  .diapositiva { padding: 28px 44px 54px; }
+  .titulo-grande { font-size: clamp(1.15rem, 1.9vw, 1.7rem); margin-bottom: 9px; }
+  .subtitulo { font-size: 11.5px; line-height: 1.5; }
+  .etiqueta { font-size: 8.5px; margin-bottom: 8px; }
+  .caja-clave { font-size: 11px; padding: 8px 12px; margin-top: 9px; line-height: 1.55; }
+  .dos-col { gap: 28px; }
+  .col-izq { flex: 0 0 270px; }
+
+  /* Cifras */
+  .cifra-caja { padding: 11px 12px; }
+  .cifra-numero { font-size: 1.6rem; margin-bottom: 4px; }
+  .cifra-texto { font-size: 10px; line-height: 1.4; }
+
+  /* Tablas */
+  .tabla-tipos { font-size: 11px; }
+  .tabla-tipos td { padding: 7px 9px; line-height: 1.4; }
+  .tabla-tipos td:first-child { font-size: 11.5px; }
+  .tabla-tipos th { padding: 6px 9px; font-size: 8px; }
+  .et-ok, .et-mal { font-size: 10px; }
+
+  .tabla-algo { font-size: 11px; }
+  .tabla-algo tbody td { padding: 8px 11px; line-height: 1.4; }
+  .tabla-algo tbody td:first-child { font-size: 11.5px; }
+  .tabla-algo thead th { padding: 7px 11px; font-size: 9px; }
+
+  .tabla-resultados { font-size: 11px; }
+  .tabla-resultados tbody td { padding: 8px 10px; }
+  .tabla-resultados thead th { padding: 7px 10px; font-size: 7.5px; }
+
+  /* Código */
+  .codigo-bloque { padding: 9px 12px; margin: 6px 0; }
+  .codigo-bloque pre { font-size: 9.5px; line-height: 1.65; }
+  .codigo-output { margin: 6px -12px -9px; padding: 7px 12px 8px; }
+  .codigo-output pre { font-size: 9px; line-height: 1.6; }
+  .codigo-titulo { padding: 4px 12px; margin: -9px -12px 8px; font-size: 7.5px; }
+
+  /* Factorización */
+  .mf-paso { padding: 7px 11px; margin-bottom: 6px; }
+  .mf-num { font-size: 1.1rem; }
+  .mf-desc { font-size: 11px; line-height: 1.5; }
+  .mf-tabla-mini { font-size: 9.5px; }
+  .mf-celda { padding: 4px 6px; }
+  .mf-celda.cabecera { font-size: 9px; }
+  .mf-ecuacion { padding: 9px 12px; margin-top: 7px; }
+  .ec-texto { font-size: 10.5px; }
+  .ec-explicacion { font-size: 10.5px; }
+
+  /* Métricas */
+  .metrica-fila { }
+  .metrica-nombre { padding: 7px 10px; font-size: 10px; flex: 0 0 95px; }
+  .metrica-def { padding: 7px 12px; font-size: 11px; line-height: 1.45; }
+  .metricas-lista { gap: 6px; }
+
+  /* NDCG ejemplo */
+  .ndcg-ejemplo { padding: 9px 12px; margin-top: 8px; }
+  .ndcg-pos { padding: 5px 4px; font-size: 9.5px; }
+  .ndcg-calculo { font-size: 10px; line-height: 1.6; }
+  .ndcg-calculo .resultado { font-size: 11px; }
+
+  /* Pasos código */
+  .paso-codigo { padding: 7px 11px; }
+  .paso-codigo .num { width: 20px; height: 20px; font-size: 10px; }
+  .paso-codigo .nombre { font-size: 11.5px; }
+  .paso-codigo .explicacion { font-size: 10.5px; line-height: 1.45; }
+  .paso-codigo .codigo-mini { font-size: 9px; padding: 2px 7px; }
+  .pasos-codigo { gap: 5px; }
+
+  /* Problemas */
+  .problema-card { padding: 9px 12px; gap: 10px; }
+  .problema-icono { font-size: 15px; width: 28px; height: 28px; }
+  .problema-nombre { font-size: 12px; }
+  .problema-cuerpo { font-size: 10.5px; line-height: 1.5; }
+  .problema-solucion { font-size: 9.5px; }
+  .problemas-lista { gap: 7px; }
+
+  /* Árbol */
+  .arbol { gap: 5px; }
+  .arbol-condicion, .arbol-resultado { padding: 7px 11px; font-size: 11px; line-height: 1.35; }
+  .arbol-resultado .detalle { font-size: 9.5px; }
+  .arbol-flecha { font-size: 15px; }
+
+  /* Nuestro caso */
+  .nuestro-caso { padding: 10px 14px; margin-top: 10px; }
+  .nuestro-caso .icono { font-size: 17px; }
+  .nuestro-caso .texto { font-size: 11px; line-height: 1.5; }
+
+  /* Portada */
+  .portada .titulo-portada { font-size: clamp(1.8rem, 3.8vw, 3.2rem); margin-bottom: 16px; }
+  .portada .desc { font-size: 12.5px; margin-bottom: 22px; }
+  .pastilla { font-size: 10.5px; padding: 5px 12px; }
+
+  /* Barra y nav */
+  .barra-top { height: 34px; padding: 0 20px; }
+  .marca { font-size: 12px; }
+  .nav { bottom: 12px; padding: 6px 16px; gap: 10px; }
+  .btn-nav { font-size: 15px; width: 24px; height: 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="barra-top">
+  <div class="marca">RECSYS</div>
+  <div class="etiqueta-persona" id="etiqueta-persona"></div>
+</div>
+
+<div class="presentacion" id="presentacion">
+
+  <!-- ══ SLIDE 0 — PORTADA ══ -->
+  <div class="diapositiva portada activa" data-persona="">
+    <div class="linea-roja" style="margin: 0 auto 28px;"></div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.25em;color:var(--texto-suave);text-transform:uppercase;margin-bottom:20px;">SI7009 · Aprendizaje Automático · EAFIT 2026</p>
+    <h1 class="titulo-portada">Sistemas de<br><span>Recomendación</span><br>Avanzados</h1>
+    <p class="desc" style="margin:0 auto 40px;">Cómo enseñarle a una máquina a sugerir películas, canciones o productos que no sabías que necesitabas — desde la matemática hasta el código.</p>
+    <div class="pastillas">
+      <span class="pastilla destacada">MovieLens 100K</span>
+      <span class="pastilla">SVD · Item-CF · Popularidad</span>
+      <span class="pastilla">Precision · Recall · NDCG @10</span>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 1 — MOTIVACIÓN ══ -->
+  <div class="diapositiva" data-persona="Persona 1 — 0:00 a 2:30">
+    <div class="etiqueta">01 · Por qué importa</div>
+    <div class="dos-col">
+      <div class="col-izq">
+        <h2 class="titulo-grande">¿Por qué importa<br>recomendar bien?</h2>
+        <p class="subtitulo">
+          Un sistema de recomendación resuelve este problema: dado un usuario y un catálogo de miles de ítems, ¿cuáles le mostramos primero?
+        </p>
+        <div class="caja-clave">
+          En producción el objetivo no es predecir la calificación exacta que un usuario daría a un ítem, sino construir la <strong>lista ordenada correcta</strong> de los mejores ítems para ese usuario.
+        </div>
+      </div>
+      <div class="col-der">
+        <div class="cifras">
+          <div class="cifra-caja">
+            <div class="cifra-numero">35%</div>
+            <div class="cifra-texto">de las ventas de Amazon provienen de su sistema de recomendación</div>
+          </div>
+          <div class="cifra-caja">
+            <div class="cifra-numero">80%</div>
+            <div class="cifra-texto">del contenido que se ve en Netflix fue descubierto por una recomendación</div>
+          </div>
+          <div class="cifra-caja">
+            <div class="cifra-numero">$1B</div>
+            <div class="cifra-texto">anuales que Netflix estima ahorrar en cancelaciones gracias a sus recomendaciones</div>
+          </div>
+          <div class="cifra-caja">
+            <div class="cifra-numero">93.7%</div>
+            <div class="cifra-texto">de las celdas de la matriz están vacías en MovieLens 100K (en Netflix supera el 99%)</div>
+          </div>
+        </div>
+
+        <div class="codigo-bloque" style="margin-top:10px;">
+          <div class="codigo-titulo">notebook · cómo calculamos el 93.7%</div>
+<pre>ratings = pd.read_csv(<span class="cs">'ml-100k/u.data'</span>, sep=<span class="cs">'\t'</span>,
+                      names=[<span class="cs">'user'</span>,<span class="cs">'item'</span>,<span class="cs">'rating'</span>,<span class="cs">'timestamp'</span>])
+n_u  = ratings[<span class="cs">'user'</span>].nunique()  <span class="cm"># 943</span>
+n_i  = ratings[<span class="cs">'item'</span>].nunique()  <span class="cm"># 1,682</span>
+sparsity = <span class="cn">1</span> - len(ratings) / (n_u * n_i)
+<span class="cm"># → Sparsity: 93.70%   (celdas vacías / total)</span></pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output</span>
+<pre>Total ratings:    <span class="ou-val">100,000</span>
+Usuarios únicos:  <span class="ou-val">943</span>
+Ítems únicos:     <span class="ou-val">1,682</span>
+Sparsity:         <span class="ou-val">93.70%</span>  <span class="ou-dim">← celdas vacías / total</span>
+Rango de ratings: <span class="ou-val">[1, 5]</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 2 — TRES TIPOS ══ -->
+  <div class="diapositiva" data-persona="Persona 1 — 0:00 a 2:30">
+    <div class="etiqueta">01 · Tipos de sistemas</div>
+    <h2 class="titulo-grande">Tres formas de recomendar</h2>
+    <table class="tabla-tipos">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>¿Cómo funciona?</th>
+          <th>Ventaja principal</th>
+          <th>Problema principal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filtrado Colaborativo</td>
+          <td style="color:#ccc;">Usuarios con historial similar comparten preferencias. Si a Ana y a Carlos les gustaron las mismas películas, lo que le gusta a Ana probablemente le gusta a Carlos.</td>
+          <td class="et-ok">No necesita saber nada del contenido del ítem</td>
+          <td class="et-mal">No funciona si el usuario no tiene historial previo</td>
+        </tr>
+        <tr>
+          <td>Basado en contenido</td>
+          <td style="color:#ccc;">Recomienda ítems parecidos a los que el usuario ya consumió, usando las características del contenido: género, director, palabras clave.</td>
+          <td class="et-ok">Funciona desde la primera interacción</td>
+          <td class="et-mal">El usuario siempre recibe lo mismo, nunca se sorprende</td>
+        </tr>
+        <tr>
+          <td>Híbrido <span class="etiqueta-tipo et-prod">En producción</span></td>
+          <td style="color:#ccc;">Combina los dos anteriores. Detecta cuánto historial tiene el usuario y elige la estrategia más apropiada.</td>
+          <td class="et-ok">Elimina los problemas de ambos enfoques</td>
+          <td class="et-mal">Mayor complejidad de ingeniería para construir y mantener</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="caja-clave" style="margin-top:14px;">
+      <strong>¿Por qué ítem-ítem y no usuario-usuario?</strong> Los gustos de los usuarios cambian. Las características de los ítems no. La similitud entre ítems se puede calcular una sola vez y reutilizarse, lo que lo hace mucho más eficiente a escala.
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 3 — FACTORIZACIÓN ══ -->
+  <div class="diapositiva" data-persona="Persona 2 — 2:30 a 5:00">
+    <div class="etiqueta">02 · El algoritmo central</div>
+    <div class="dos-col" style="align-items:flex-start;">
+      <div class="col-izq">
+        <h2 class="titulo-grande">¿Cómo aprende una máquina a predecir gustos?</h2>
+        <p class="subtitulo" style="margin-bottom:12px;">La idea: encontrar características ocultas que describan a usuarios y películas al mismo tiempo.</p>
+
+        <div class="mf-paso">
+          <div class="mf-num">1</div>
+          <div class="mf-desc">Tenemos una <strong>tabla con usuarios y películas</strong>. La mayoría de las celdas están vacías porque nadie ha visto todo el catálogo.</div>
+        </div>
+        <div class="mf-paso">
+          <div class="mf-num">2</div>
+          <div class="mf-desc">La máquina <strong>descubre factores ocultos</strong> — "gusto por suspenso", "gusto por romance" — sin que nadie los etiquete.</div>
+        </div>
+        <div class="mf-paso">
+          <div class="mf-num">3</div>
+          <div class="mf-desc">Para predecir, <strong>multiplicamos el perfil del usuario por el perfil de la película</strong> y sumamos los sesgos.</div>
+        </div>
+
+        <div class="codigo-bloque">
+          <div class="codigo-titulo">notebook · actualización SGD en cada muestra</div>
+<pre>pred  = μ + bu[u] + bi[i] + P[u] @ Q[i]
+error = r - pred           <span class="cm"># real − estimado</span>
+<span class="cm"># Ajustamos sesgo usuario, sesgo ítem y factores:</span>
+bu[u] += lr * (error - reg * bu[u])
+bi[i] += lr * (error - reg * bi[i])
+p_old  = P[u].copy()       <span class="cm"># copia antes de actualizar</span>
+P[u]  += lr * (error * Q[i]  - reg * P[u])
+Q[i]  += lr * (error * p_old - reg * Q[i])</pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ convergencia tras 20 épocas sobre 80,000 muestras</span>
+<pre>Epoch  5/20 — RMSE: <span class="ou-warn">0.9234</span>  →  Epoch 10/20 — RMSE: <span class="ou-warn">0.8840</span>
+Epoch 15/20 — RMSE: <span class="ou-warn">0.8371</span>  →  Epoch 20/20 — RMSE: <span class="ou-val">0.7765</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-der">
+        <p style="font-size:11px;color:var(--texto-suave);font-family:'JetBrains Mono',monospace;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;">Tabla original (con celdas vacías)</p>
+        <div class="mf-tabla-mini" style="grid-template-columns: 90px 1fr 1fr 1fr 1fr;">
+          <div class="mf-celda cabecera"></div>
+          <div class="mf-celda cabecera">Titanic</div>
+          <div class="mf-celda cabecera">Matrix</div>
+          <div class="mf-celda cabecera">Notebook</div>
+          <div class="mf-celda cabecera">Alien</div>
+          <div class="mf-celda" style="color:#ccc;font-size:11px;">Ana</div>
+          <div class="mf-celda dato">5</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda dato">4</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda" style="color:#ccc;font-size:11px;">Carlos</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda dato">5</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda dato">4</div>
+          <div class="mf-celda" style="color:#ccc;font-size:11px;">María</div>
+          <div class="mf-celda dato">3</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda vacia">—</div>
+          <div class="mf-celda dato">2</div>
+        </div>
+
+        <div style="text-align:center;margin:10px 0;font-size:20px;color:var(--rojo);">↓</div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div>
+            <p style="font-size:10px;color:var(--texto-suave);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:7px;">Perfil usuarios (P)</p>
+            <div class="mf-tabla-mini" style="grid-template-columns: 62px 1fr 1fr;">
+              <div class="mf-celda cabecera"></div><div class="mf-celda cabecera">F.1</div><div class="mf-celda cabecera">F.2</div>
+              <div class="mf-celda" style="color:#ccc;font-size:10px;">Ana</div><div class="mf-celda dato">0.9</div><div class="mf-celda dato">0.2</div>
+              <div class="mf-celda" style="color:#ccc;font-size:10px;">Carlos</div><div class="mf-celda dato">0.1</div><div class="mf-celda dato">0.8</div>
+              <div class="mf-celda" style="color:#ccc;font-size:10px;">María</div><div class="mf-celda dato">0.6</div><div class="mf-celda dato">0.4</div>
+            </div>
+          </div>
+          <div style="font-size:18px;color:var(--texto-suave);">×</div>
+          <div>
+            <p style="font-size:10px;color:var(--texto-suave);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:7px;">Perfil películas (Q)</p>
+            <div class="mf-tabla-mini" style="grid-template-columns: 62px 1fr 1fr;">
+              <div class="mf-celda cabecera"></div><div class="mf-celda cabecera">F.1</div><div class="mf-celda cabecera">F.2</div>
+              <div class="mf-celda" style="color:#ccc;font-size:10px;">Titanic</div><div class="mf-celda dato">0.3</div><div class="mf-celda dato">0.9</div>
+              <div class="mf-celda" style="color:#ccc;font-size:10px;">Matrix</div><div class="mf-celda dato">0.9</div><div class="mf-celda dato">0.1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mf-ecuacion" style="margin-top:10px;">
+          <div>
+            <div class="ec-texto">Ana × Matrix = <span class="acento">0.9×0.9 + 0.2×0.1 = 0.83</span></div>
+            <div class="ec-explicacion" style="font-size:11px;margin-top:3px;">→ La máquina predice que a Ana le gustará Matrix</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 4 — ALGORITMOS ══ -->
+  <div class="diapositiva" data-persona="Persona 2 — 2:30 a 5:00">
+    <div class="etiqueta">02 · Variantes del algoritmo</div>
+    <h2 class="titulo-grande">¿Cómo se aprenden esos factores?</h2>
+    <p style="font-size:13.5px;color:var(--texto-suave);margin-bottom:18px;max-width:700px;">Hay tres variantes principales de Factorización de Matrices. La elección depende del tipo de datos y la escala.</p>
+    <table class="tabla-algo">
+      <thead>
+        <tr><th>Algoritmo</th><th>¿Cómo aprende?</th><th>Mejor para</th><th>Limitación</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SVD <span class="ganador-badge">Nuestro caso</span></td>
+          <td style="color:#ccc;">Ajusta los factores de a poco usando la diferencia entre la predicción y la calificación real. Necesita una tasa de aprendizaje.</td>
+          <td style="color:#ccc;">Calificaciones explícitas (estrellas) con catálogo de tamaño moderado.</td>
+          <td style="color:#ccc;">Sensible al ajuste de parámetros. Difícil de paralelizar.</td>
+        </tr>
+        <tr>
+          <td>ALS</td>
+          <td style="color:#ccc;">Fija los factores de usuarios, calcula exactamente los de ítems, y alterna. Tiene solución matemática exacta — no necesita tasa de aprendizaje.</td>
+          <td style="color:#ccc;">Señales implícitas (clics, reproducciones) a gran escala. Funciona en sistemas distribuidos.</td>
+          <td style="color:#ccc;">Más costoso en memoria por iteración.</td>
+        </tr>
+        <tr>
+          <td>Redes Neuronales</td>
+          <td style="color:#ccc;">Aprende representaciones de usuarios e ítems usando capas de neuronas. Captura relaciones no lineales.</td>
+          <td style="color:#ccc;">Cuando se tienen características ricas del contenido (texto, imágenes, audio).</td>
+          <td style="color:#ccc;">Necesita muchos más datos y más tiempo de entrenamiento.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="codigo-bloque" style="margin-top:14px;">
+      <div class="codigo-titulo">notebook · instanciación y entrenamiento de SVD</div>
+<pre>svd = <span class="cf">SVDRecommender</span>(
+    n_factors=<span class="cn">50</span>,   <span class="cm"># dimensión del espacio latente</span>
+    n_epochs=<span class="cn">20</span>,    <span class="cm"># pasadas completas sobre los datos</span>
+    lr=<span class="cn">0.005</span>,        <span class="cm"># tasa de aprendizaje (step size SGD)</span>
+    reg=<span class="cn">0.02</span>         <span class="cm"># regularización L2 — evita sobreajuste</span>
+).fit(train)</pre>
+      <div class="codigo-output">
+        <span class="output-label">▶ output — convergencia del error (RMSE en train)</span>
+<pre>  Epoch  <span class="ou-dim">5</span>/20 — RMSE train: <span class="ou-warn">0.9234</span>
+  Epoch <span class="ou-dim">10</span>/20 — RMSE train: <span class="ou-warn">0.8840</span>
+  Epoch <span class="ou-dim">15</span>/20 — RMSE train: <span class="ou-warn">0.8371</span>
+  Epoch <span class="ou-dim">20</span>/20 — RMSE train: <span class="ou-val">0.7765</span>  <span class="ou-dim">← error final</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 5 — MÉTRICAS ══ -->
+  <div class="diapositiva" data-persona="Persona 3 — 5:00 a 7:30">
+    <div class="etiqueta">03 · Evaluación</div>
+    <div class="dos-col">
+      <div class="col-izq">
+        <h2 class="titulo-grande">¿Cómo sabemos si<br>el modelo funciona?</h2>
+        <p class="subtitulo" style="margin-bottom:12px;">
+          La métrica más común en cursos — el RMSE — no sirve aquí. Lo que importa es si la <strong style="color:#fff;">lista ordenada</strong> tiene los ítems correctos en las posiciones correctas.
+        </p>
+
+        <div class="ndcg-ejemplo">
+          <div class="ndcg-titulo">Ejemplo numérico — NDCG@3</div>
+          <div class="ndcg-posiciones">
+            <div class="ndcg-pos irrelevante"><div class="pos-num">#1</div>No relevante</div>
+            <div class="ndcg-pos relevante"><div class="pos-num">#2</div>Relevante</div>
+            <div class="ndcg-pos relevante"><div class="pos-num">#3</div>Relevante</div>
+          </div>
+          <div class="ndcg-calculo">
+            Ganancia = 0 + <span class="valor">0.63</span> + <span class="valor">0.50</span> = 1.13<br>
+            Ideal &nbsp;&nbsp;= 1.00 + 0.63 + 0.50 = 2.13<br>
+            <span class="resultado">NDCG@3 = 1.13 / 2.13 = 0.53</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-der">
+        <div class="metricas-lista">
+          <div class="metrica-fila">
+            <div class="metrica-nombre">Precisión@K</div>
+            <div class="metrica-def">De los K recomendados, ¿qué fracción es relevante? Mide exactitud de la lista.</div>
+          </div>
+          <div class="metrica-fila">
+            <div class="metrica-nombre">Recall@K</div>
+            <div class="metrica-def">De todos los relevantes, ¿qué fracción capturamos en el top-K? Mide cobertura personal.</div>
+          </div>
+          <div class="metrica-fila">
+            <div class="metrica-nombre" style="font-size:11px;">NDCG@K <span style="font-size:8px;display:block;color:var(--texto-suave);">La más importante</span></div>
+            <div class="metrica-def"><strong>Penaliza ítems relevantes en posiciones bajas.</strong> No es lo mismo acertar en el #1 que en el #10.</div>
+          </div>
+        </div>
+
+        <div class="codigo-bloque" style="margin-top:10px;">
+          <div class="codigo-titulo">notebook · split temporal + función ndcg@k</div>
+<pre><span class="cm"># Split temporal — el 80% más antiguo entrena, el 20% más reciente evalúa</span>
+ratings_sorted = ratings.sort_values(<span class="cs">'timestamp'</span>)
+cut   = <span class="ck">int</span>(len(ratings_sorted) * <span class="cn">0.8</span>)
+train = ratings_sorted.iloc[:cut]   <span class="cm"># 80,000 ratings</span>
+test  = ratings_sorted.iloc[cut:]   <span class="cm"># 20,000 ratings (los más recientes)</span>
+
+<span class="ck">def</span> <span class="cf">ndcg_at_k</span>(recommended, relevant, k):
+    dcg  = sum(<span class="cn">1</span>/log2(i+<span class="cn">2</span>)
+               <span class="ck">for</span> i, item <span class="ck">in</span> enumerate(recommended[:k])
+               <span class="ck">if</span> item <span class="ck">in</span> relevant)
+    idcg = sum(<span class="cn">1</span>/log2(i+<span class="cn">2</span>)
+               <span class="ck">for</span> i <span class="ck">in</span> range(<span class="ck">min</span>(len(relevant), k)))
+    <span class="ck">return</span> dcg / idcg <span class="ck">if</span> idcg > <span class="cn">0</span> <span class="ck">else</span> <span class="cn">0.0</span></pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output — partición y ground truth</span>
+<pre>Train: <span class="ou-val">80,000</span> ratings  <span class="ou-dim">—  timestamp hasta 889237269</span>
+Test:  <span class="ou-val">20,000</span> ratings  <span class="ou-dim">—  timestamp desde 889237269</span>
+Test <span class="ou-dim">filtrado cold-start:</span>  <span class="ou-val">2,863</span> ratings
+Usuarios con ítems relevantes (rating≥4): <span class="ou-val">95</span>
+<span class="ou-dim">Promedio ítems relevantes por usuario: 16.54</span>
+
+<span class="ou-dim">Ejemplo NDCG@3  [irrelevante, relevante, relevante]:</span>
+  NDCG@3      = <span class="ou-val">0.5307</span>    Precision@3 = <span class="ou-val">0.6667</span>    Recall@3 = <span class="ou-val">0.6667</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 6 — CÓDIGO Y RESULTADOS ══ -->
+  <div class="diapositiva" data-persona="Persona 3 — 5:00 a 7:30">
+    <div class="etiqueta">03 · El código y los resultados</div>
+    <div class="dos-col">
+      <div class="col-izq">
+        <h2 class="titulo-grande">Los tres modelos</h2>
+        <p class="subtitulo" style="margin-bottom:10px;">Tres enfoques de menor a mayor sofisticación. Si el baseline ya gana, no hay personalización real.</p>
+
+        <div class="codigo-bloque">
+          <div class="codigo-titulo">modelo 1 — popularidad (baseline)</div>
+<pre>pop_rank = train[<span class="cs">'item'</span>].value_counts().index.tolist()
+<span class="ck">def</span> <span class="cf">recommend_popularity</span>(user, seen, k):
+    <span class="ck">return</span> [i <span class="ck">for</span> i <span class="ck">in</span> pop_rank <span class="ck">if</span> i <span class="ck">not in</span> seen][:k]</pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output</span>
+<pre>Precision@10: <span class="ou-val">0.1116</span>  Recall@10: <span class="ou-warn">0.0877</span>  NDCG@10: <span class="ou-val">0.1391</span>  <span class="ou-dim">Cobertura: 4.70%</span></pre>
+          </div>
+        </div>
+
+        <div class="codigo-bloque">
+          <div class="codigo-titulo">modelo 2 — item-item CF (similitud coseno)</div>
+<pre>R_c     = R - user_means[:, <span class="ck">None</span>]   <span class="cm"># centrar por usuario</span>
+item_sim = (R_c.T @ R_c) / outer(norms, norms)
+<span class="ck">def</span> <span class="cf">recommend_item_cf</span>(user, seen, k):
+    scores = item_sim @ R[u_idx]   <span class="cm"># score para todos los ítems</span>
+    scores[seen_idx] = -np.inf
+    <span class="ck">return</span> argsort(-scores)[:k]</pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output</span>
+<pre>Precision@10: <span class="ou-warn">0.0874</span>  Recall@10: <span class="ou-warn">0.0438</span>  NDCG@10: <span class="ou-warn">0.0961</span>  <span class="ou-dim">Cobertura:</span> <span class="ou-val">16.0%</span></pre>
+          </div>
+        </div>
+
+        <div class="codigo-bloque">
+          <div class="codigo-titulo">modelo 3 — svd (factorización de matrices)</div>
+<pre><span class="ck">def</span> <span class="cf">recommend_svd</span>(user, seen, k):
+    scores = μ + bu[u] + bi + Q @ P[u]  <span class="cm"># score completo con biases</span>
+    scores[seen_idx] = -np.inf          <span class="cm"># excluimos lo ya visto</span>
+    <span class="ck">return</span> argsort(-scores)[:k]</pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output</span>
+<pre>Precision@10: <span class="ou-warn">0.0768</span>  Recall@10: <span class="ou-val">0.0725</span>  NDCG@10: <span class="ou-warn">0.0987</span>  <span class="ou-dim">Cobertura: 7.50%</span>
+<span class="ou-dim">                        ↑ mejor Recall de los tres modelos</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-der">
+        <p style="font-size:11px;color:var(--texto-suave);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:10px;">Resultados reales del notebook — top-10 por usuario (95 usuarios en test)</p>
+        <table class="tabla-resultados">
+          <thead>
+            <tr>
+              <th>Modelo</th>
+              <th>Precisión@10</th>
+              <th>NDCG@10</th>
+              <th>Recall@10</th>
+              <th>Cobertura</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fila-ganadora">
+              <td>Popularidad ★ P/NDCG</td>
+              <td>0.1116 <span class="barra-mini verde" style="width:60px"></span></td>
+              <td>0.1391 <span class="barra-mini verde" style="width:60px"></span></td>
+              <td>0.0877</td>
+              <td style="color:#f87171;">4.7%</td>
+            </tr>
+            <tr>
+              <td>Item-Item CF ★ Cobertura</td>
+              <td>0.0874 <span class="barra-mini" style="width:46px"></span></td>
+              <td>0.0961 <span class="barra-mini" style="width:40px"></span></td>
+              <td>0.0438</td>
+              <td style="color:#4ade80;">16.0%</td>
+            </tr>
+            <tr>
+              <td>SVD ★ Recall</td>
+              <td>0.0768 <span class="barra-mini" style="width:40px"></span></td>
+              <td>0.0987 <span class="barra-mini" style="width:42px"></span></td>
+              <td style="color:#4ade80;font-weight:700;">0.0725</td>
+              <td style="color:#facc15;">7.5%</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="caja-clave" style="margin-top:0;">
+          El split temporal revela el <strong>sesgo de popularidad</strong>: el baseline gana en P@10 y NDCG porque predice "lo que está de moda ahora". SVD tiene el mejor <strong>Recall@10</strong> — captura más ítems relevantes por usuario, evidencia de que aprende preferencias latentes que la popularidad ignora.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 7 — PROBLEMAS REALES ══ -->
+  <div class="diapositiva" data-persona="Persona 4 — 7:30 a 10:00">
+    <div class="etiqueta">04 · El mundo real</div>
+    <div class="dos-col">
+      <div class="col-izq">
+        <h2 class="titulo-grande">Lo que falla cuando<br>sale del laboratorio</h2>
+        <p class="subtitulo">
+          Los algoritmos funcionan perfectamente con datos limpios en un cuaderno. En producción aparecen tres problemas que rompen casi cualquier sistema si no se diseña para ellos.
+        </p>
+        <div class="caja-clave" style="margin-top:16px;">
+          La solución en producción es siempre un sistema <strong>híbrido que detecta cuánto historial tiene cada usuario</strong> y escoge la estrategia más adecuada en tiempo real.
+        </div>
+
+        <div class="codigo-bloque" style="margin-top:12px;">
+          <div class="codigo-titulo">notebook · midiendo el sesgo de popularidad</div>
+<pre><span class="ck">def</span> <span class="cf">coverage</span>(recommend_fn, users, n_items):
+    seen = set()
+    <span class="ck">for</span> user <span class="ck">in</span> users:
+        seen.update(recommend_fn(user, seen_in_train[user], k=<span class="cn">10</span>))
+    <span class="ck">return</span> len(seen) / n_items</pre>
+          <div class="codigo-output">
+            <span class="output-label">▶ output — cobertura del catálogo (1,682 ítems)</span>
+<pre>Popularidad : <span class="ou-rojo">4.70%</span>   <span class="ou-dim">← siempre los mismos ~79 ítems para todos</span>
+Item-Item CF: <span class="ou-val">15.97%</span>  <span class="ou-dim">← mayor diversidad</span>
+SVD         : <span class="ou-warn">7.49%</span>   <span class="ou-dim">← más que popularidad, menos que CF</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="col-der">
+        <div class="problemas-lista">
+          <div class="problema-card">
+            <div class="problema-icono">❄️</div>
+            <div>
+              <div class="problema-nombre">Problema de arranque en frío</div>
+              <div class="problema-cuerpo">Si un usuario es nuevo, el Filtrado Colaborativo no puede hacer nada — no tiene historial que analizar. Mismo problema con ítems recién agregados al catálogo. <strong>Spotify lo resuelve preguntándote qué artistas te gustan al registrarte.</strong></div>
+              <div class="problema-solucion">→ Sin historial: popularidad segmentada. Con más de 10 interacciones: Filtrado Colaborativo.</div>
+            </div>
+          </div>
+          <div class="problema-card">
+            <div class="problema-icono">📈</div>
+            <div>
+              <div class="problema-nombre">Sesgo hacia lo popular</div>
+              <div class="problema-cuerpo">El Filtrado Colaborativo favorece sistemáticamente los ítems populares. En nuestro experimento el baseline solo cubre el <strong>4.7% del catálogo</strong> — el modelo le recomienda las mismas ~80 películas a casi todos.</div>
+              <div class="problema-solucion">→ Aplicar diversificación después de generar el ranking.</div>
+            </div>
+          </div>
+          <div class="problema-card">
+            <div class="problema-icono">⚡</div>
+            <div>
+              <div class="problema-nombre">Escala en producción</div>
+              <div class="problema-cuerpo">SVD no responde en tiempo real con 100 millones de usuarios. Netflix, Spotify y YouTube usan una arquitectura de dos etapas: generación rápida de candidatos + reclasificación precisa.</div>
+              <div class="problema-solucion">→ Búsqueda aproximada de candidatos + modelo de re-ranking.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 8 — ÁRBOL DE DECISIÓN ══ -->
+  <div class="diapositiva" data-persona="Persona 4 — 7:30 a 10:00">
+    <div class="etiqueta">04 · Criterio de selección</div>
+    <h2 class="titulo-grande">¿Qué algoritmo usar<br>según el contexto?</h2>
+    <p style="font-size:13.5px;color:var(--texto-suave);margin-bottom:20px;max-width:700px;">
+      La pregunta más importante no es "¿cuál es el mejor modelo?" sino "¿cuál es el mejor modelo para este problema específico?".
+    </p>
+
+    <div class="arbol">
+      <div class="arbol-fila">
+        <div class="arbol-condicion">¿Tienes calificaciones explícitas (estrellas, puntajes) y un catálogo de escala moderada?</div>
+        <div class="arbol-flecha">→</div>
+        <div class="arbol-resultado">SVD <span class="detalle">Captura factores latentes, es interpretable, rápido de entrenar. Es nuestro caso con MovieLens.</span></div>
+      </div>
+      <div class="arbol-fila">
+        <div class="arbol-condicion">¿Tienes señales de uso implícitas (clics, reproducciones, tiempo visto) a gran escala?</div>
+        <div class="arbol-flecha">→</div>
+        <div class="arbol-resultado">ALS <span class="detalle">Tiene solución matemática exacta por iteración. Paralelizable en sistemas distribuidos como Spark.</span></div>
+      </div>
+      <div class="arbol-fila">
+        <div class="arbol-condicion">¿Tienes características ricas del contenido o muchos usuarios sin historial?</div>
+        <div class="arbol-flecha">→</div>
+        <div class="arbol-resultado">Redes neuronales <span class="detalle">Aprenden representaciones desde las características del contenido. Generalizan a ítems nuevos.</span></div>
+      </div>
+      <div class="arbol-fila">
+        <div class="arbol-condicion">¿Escala masiva (más de 10 millones de usuarios) con respuesta en menos de 100 ms?</div>
+        <div class="arbol-flecha">→</div>
+        <div class="arbol-resultado">Arquitectura en dos etapas <span class="detalle">Candidatos rápidos con búsqueda aproximada + re-ranking preciso. Así funciona Netflix hoy.</span></div>
+      </div>
+    </div>
+
+    <div class="nuestro-caso">
+      <div class="icono">🎯</div>
+      <div class="texto">
+        <strong>Nuestro caso (MovieLens, ratings explícitos, 100.000 interacciones):</strong> SVD tiene el mejor Recall@10 (0.0725) — captura más ítems relevantes por usuario. La popularidad gana en NDCG con el split temporal porque predice tendencias actuales, ilustrando en vivo el sesgo de popularidad. SVD es la elección correcta a escala: aprende preferencias latentes, cubre más catálogo (7.5% vs 4.7%) y está implementado desde cero.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /presentacion -->
+
+<!-- ══ NAVEGACIÓN ══ -->
+<div class="nav">
+  <button class="btn-nav" onclick="cambiarDiapositiva(-1)">&#8592;</button>
+  <div class="puntos" id="puntos"></div>
+  <button class="btn-nav" onclick="cambiarDiapositiva(1)">&#8594;</button>
+  <span class="contador" id="contador"></span>
+</div>
+
+<script>
+const diapositivas = document.querySelectorAll('.diapositiva');
+const contenedorPuntos = document.getElementById('puntos');
+const contador = document.getElementById('contador');
+const etiquetaPersona = document.getElementById('etiqueta-persona');
+let actual = 0;
+let animando = false;
+
+diapositivas.forEach((_, i) => {
+  const p = document.createElement('div');
+  p.className = 'punto' + (i === 0 ? ' activo' : '');
+  p.onclick = () => irA(i);
+  contenedorPuntos.appendChild(p);
+});
+
+function actualizarUI(idx) {
+  document.querySelectorAll('.punto').forEach((p, i) => p.classList.toggle('activo', i === idx));
+  contador.textContent = (idx + 1) + ' / ' + diapositivas.length;
+  const persona = diapositivas[idx].dataset.persona;
+  if (persona) { etiquetaPersona.textContent = persona; etiquetaPersona.style.display = 'block'; }
+  else { etiquetaPersona.style.display = 'none'; }
+}
+
+function irA(idx) {
+  if (animando || idx === actual || idx < 0 || idx >= diapositivas.length) return;
+  animando = true;
+  diapositivas[actual].classList.add('saliendo');
+  diapositivas[actual].classList.remove('activa');
+  setTimeout(() => {
+    diapositivas[actual].classList.remove('saliendo');
+    actual = idx;
+    diapositivas[actual].classList.add('activa');
+    actualizarUI(actual);
+    setTimeout(() => { animando = false; }, 420);
+  }, 50);
+}
+
+function cambiarDiapositiva(dir) { irA(actual + dir); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); cambiarDiapositiva(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); cambiarDiapositiva(-1); }
+});
+
+let inicioToque = 0;
+document.addEventListener('touchstart', e => { inicioToque = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - inicioToque;
+  if (Math.abs(dx) > 50) cambiarDiapositiva(dx < 0 ? 1 : -1);
+});
+
+actualizarUI(0);
+</script>
+</body>
+</html>
